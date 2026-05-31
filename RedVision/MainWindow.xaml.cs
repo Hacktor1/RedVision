@@ -16,6 +16,8 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Microsoft.Win32;
+using System.Windows.Forms;
+using System.Drawing;
 using MessageBox = System.Windows.MessageBox;
 using WpfColor = System.Windows.Media.Color;
 
@@ -212,11 +214,37 @@ namespace RedVision
         #endregion
 
         #region System Tray & Pipe
+        private System.Drawing.Icon GetApplicationIcon()
+        {
+            // Priorita 1: vytáhni ikonu přímo z EXE (ta samá co nastavuješ v projektu přes ApplicationIcon)
+            try
+            {
+                string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                System.Drawing.Icon exeIcon = System.Drawing.Icon.ExtractAssociatedIcon(exePath);
+                if (exeIcon != null)
+                    return exeIcon;
+            }
+            catch { }
+
+            // Priorita 2: icon.ico vedle EXE
+            try
+            {
+                string exeDir = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
+                string icoPath = Path.Combine(exeDir, "icon.ico");
+                if (File.Exists(icoPath))
+                    return new System.Drawing.Icon(icoPath);
+            }
+            catch { }
+
+            // Fallback: generická systémová ikona
+            return SystemIcons.Application;
+        }
+
         private void InitSystemTray()
         {
             _notifyIcon = new System.Windows.Forms.NotifyIcon
             {
-                Icon = System.Drawing.SystemIcons.Application,
+                Icon = GetApplicationIcon(),
                 Visible = true,
                 Text = "RedVision"
             };
@@ -573,7 +601,7 @@ namespace RedVision
                 string msg = _isUpdateAvailable
                     ? string.Format(L("UpdateAvailable"), _latestVersion)
                     : L("Latest");
-                ShowCustomError(msg);  // použijeme vlastní hlášku
+                ShowCustomError(msg);
             }
         }
 
